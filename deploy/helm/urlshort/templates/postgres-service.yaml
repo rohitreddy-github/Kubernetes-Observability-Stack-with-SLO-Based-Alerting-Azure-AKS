@@ -1,0 +1,23 @@
+# Headless Service: required by the StatefulSet for stable pod DNS names.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  labels: {{- include "urlshort.labels" (dict "name" "postgres" "root" $) | nindent 4 }}
+spec:
+  clusterIP: None
+  selector: {app: postgres}
+  ports:
+    - {name: postgres, port: 5432, targetPort: postgres}
+---
+# Regular Service: what the API and the exporter connect to.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-client
+  labels: {{- include "urlshort.labels" (dict "name" "postgres" "root" $) | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector: {app: postgres}
+  ports:
+    - {name: postgres, port: 5432, targetPort: postgres}

@@ -1,0 +1,39 @@
+api:
+  image:
+    repository: urlshort-api
+    tag: ""            # required; the Makefile sets it to a git short SHA
+    pullPolicy: IfNotPresent
+  replicas: 2
+  baseUrl: http://localhost:8080   # used to build short_url; matches `make port-forward`
+  dbPoolMax: 10
+  logLevel: INFO
+  chaos:               # fault injection; 0 = off
+    latencyMs: "0"
+    errorRate: "0"
+  resources:           # the CPU limit is deliberate: it is the ceiling in the load tests
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+  hpa:                 # optional; needs metrics-server
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+
+postgres:
+  image: postgres:16.16-alpine
+  replicas: 1
+  existingSecret: urlshort-db      # keys: username, password, database (`make secrets`)
+  storage:
+    size: 1Gi
+    storageClassName: ""           # empty = the cluster's default class
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+
+trafficGenerator:
+  enabled: true
+  image: grafana/k6:2.4.0
+  ratePerSecond: 5
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 200m, memory: 256Mi}

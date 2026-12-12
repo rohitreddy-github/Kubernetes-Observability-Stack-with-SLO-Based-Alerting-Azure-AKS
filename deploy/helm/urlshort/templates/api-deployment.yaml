@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: urlshort-api
+  labels: {{- include "urlshort.labels" (dict "name" "urlshort-api" "root" $) | nindent 4 }}
+spec:
+  {{- if not .Values.api.hpa.enabled }}
+  replicas: {{ .Values.api.replicas }}
+  {{- end }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: urlshort-api}
+  template:
+    metadata:
+      labels: {{- include "urlshort.labels" (dict "name" "urlshort-api" "root" $) | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels: {app: urlshort-api}
+      containers:
+        - name: api
+          image: "{{ .Values.api.image.repository }}:{{ required "api.image.tag is required" .Values.api.image.tag }}"
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          ports:
+            - {name: http, containerPort: 8000}
+          env:
+            - {name: BASE_URL, value: {{ .Values.api.baseUrl | quote }}}
+            - {name: DB_HOST, value: postgres-client}
+            - {name: DB_PORT, value: "5432"}
+            - name: DB_NAME
+              valueFrom: {secretKeyRef: {name: {{ .Values.postgres.existingSecret }}, key: database}}
+            - name: DB_USER
+              valueFrom: {secretKeyRef: {name: {{ .Values.postgres.existingSecret }}, key: username}}
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Values.postgres.existingSecret }}, key: password}}
+            - {name: DB_POOL_MAX, value: {{ .Values.api.dbPoolMax | quote }}}
+            - {name: LOG_LEVEL, value: {{ .Values.api.logLevel | quote }}}
+            - {name: CHAOS_LATENCY_MS, value: {{ .Values.api.chaos.latencyMs | quote }}}
+            - {name: CHAOS_ERROR_RATE, value: {{ .Values.api.chaos.errorRate | quote }}}
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 2
+          lifecycle:
+            # Keep serving while the Service stops routing here, so rollouts drop no requests.
+            preStop:
+              sleep: {seconds: 5}
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}

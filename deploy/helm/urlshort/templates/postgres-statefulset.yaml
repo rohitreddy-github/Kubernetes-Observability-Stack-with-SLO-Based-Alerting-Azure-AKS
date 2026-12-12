@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  labels: {{- include "urlshort.labels" (dict "name" "postgres" "root" $) | nindent 4 }}
+spec:
+  serviceName: postgres
+  replicas: {{ .Values.postgres.replicas }}
+  selector:
+    matchLabels: {app: postgres}
+  template:
+    metadata:
+      labels: {{- include "urlshort.labels" (dict "name" "postgres" "root" $) | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:   # uid/gid 70 is the postgres user in the alpine image
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: postgres
+          image: {{ .Values.postgres.image }}
+          ports:
+            - {name: postgres, containerPort: 5432}
+          env:
+            - name: POSTGRES_DB
+              valueFrom: {secretKeyRef: {name: {{ .Values.postgres.existingSecret }}, key: database}}
+            - name: POSTGRES_USER
+              valueFrom: {secretKeyRef: {name: {{ .Values.postgres.existingSecret }}, key: username}}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Values.postgres.existingSecret }}, key: password}}
+            # A subfolder, because a fresh EBS volume contains lost+found and initdb
+            # refuses to use a folder that is not empty.
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+          readinessProbe:
+            exec:
+              # -h: during first-time init Postgres only listens on the unix socket,
+              # so checking TCP avoids reporting ready too early.
+              command: [sh, -c, 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources: {{- toYaml .Values.postgres.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.postgres.storage.storageClassName }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.postgres.storage.size }}

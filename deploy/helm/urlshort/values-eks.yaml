@@ -1,0 +1,5 @@
+# EKS: the Makefile sets api.image.repository to the ECR URL from the Terraform output.
+postgres:
+  storage:
+    size: 5Gi
+    storageClassName: gp3

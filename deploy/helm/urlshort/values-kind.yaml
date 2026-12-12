@@ -1,0 +1,4 @@
+# kind: the image is loaded into the nodes by `make kind-load`, never pulled.
+api:
+  image:
+    pullPolicy: Never

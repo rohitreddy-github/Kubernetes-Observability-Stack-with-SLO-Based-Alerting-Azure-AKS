@@ -15,9 +15,26 @@ check-tools: ## Check that all prerequisite tools are installed
 VENV ?= $(HOME)/.venvs/k8s-observability-slo
 PY := $(VENV)/bin/python
 IMAGE := urlshort-api
+# The image tag is the last commit that changed app/, so commits that only touch docs or
+# the chart do not force a new image.
 # safe.directory: in WSL, git distrusts folders on the Windows drive. This trusts only
 # this folder, for this one command, without touching the user's git config.
-TAG ?= $(shell git -c safe.directory="$(CURDIR)" rev-parse --short HEAD 2>/dev/null || echo dev)
+TAG ?= $(or $(shell git -c safe.directory="$(CURDIR)" log -1 --format=%h -- app 2>/dev/null),dev)
+
+# Every cluster command names its context, so ENV=kind can never touch EKS or vice versa.
+ENV ?= kind
+KIND_CLUSTER := obs
+EKS_CLUSTER := obs-eks
+ifeq ($(ENV),kind)
+  CONTEXT := kind-$(KIND_CLUSTER)
+else ifeq ($(ENV),eks)
+  CONTEXT := $(EKS_CLUSTER)
+else
+  $(error ENV must be kind or eks)
+endif
+KUBECTL := kubectl --context $(CONTEXT)
+HELM := helm --kube-context $(CONTEXT)
+CHART := deploy/helm/urlshort
 
 $(VENV)/.installed: app/requirements.txt app/requirements-dev.txt
 	python3 -m venv $(VENV)
@@ -48,3 +65,36 @@ RUFF_FLAGS := --no-cache --line-length 100
 lint: $(VENV)/.installed ## Run static checks
 	$(RUFF) check $(RUFF_FLAGS) --select E,F,I,B,UP app
 	$(RUFF) format $(RUFF_FLAGS) --check app
+	helm lint $(CHART) --set api.image.tag=lint
+	helm template urlshort $(CHART) -f $(CHART)/values-kind.yaml --set api.image.tag=lint >/dev/null
+	helm template urlshort $(CHART) -f $(CHART)/values-eks.yaml --set api.image.tag=lint >/dev/null
+
+.PHONY: kind-up
+kind-up: ## Create the local kind cluster (skips if it exists)
+	@kind get clusters 2>/dev/null | grep -qx $(KIND_CLUSTER) && echo "kind cluster $(KIND_CLUSTER) already exists" \
+		|| kind create cluster --config deploy/kind/kind-config.yaml --wait 3m
+
+.PHONY: kind-down
+kind-down: ## Delete the local kind cluster
+	kind delete cluster --name $(KIND_CLUSTER)
+
+.PHONY: kind-load
+kind-load: build ## Build the image and load it into kind
+	kind load docker-image $(IMAGE):$(TAG) --name $(KIND_CLUSTER)
+
+.PHONY: secrets
+secrets: ## Create Kubernetes secrets if missing (ENV=kind|eks)
+	@bash scripts/create-secrets.sh $(CONTEXT)
+
+.PHONY: deploy-app
+deploy-app: secrets ## Install or upgrade the app chart (ENV=kind|eks)
+	$(HELM) upgrade --install urlshort $(CHART) --namespace urlshort \
+		-f $(CHART)/values-$(ENV).yaml --set api.image.tag=$(TAG) --wait --timeout 5m
+
+.PHONY: port-forward
+port-forward: ## Start port-forwards in the background (ENV=kind|eks)
+	@bash scripts/port-forward.sh start $(CONTEXT)
+
+.PHONY: port-forward-stop
+port-forward-stop: ## Stop the background port-forwards
+	@bash scripts/port-forward.sh stop

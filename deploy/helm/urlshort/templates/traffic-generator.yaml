@@ -1,0 +1,105 @@
+{{- define "urlshort.trafficScript" -}}
+import http from 'k6/http';
+import { sleep } from 'k6';
+
+const BASE = 'http://urlshort-api';
+const JSON_HEADERS = { headers: { 'Content-Type': 'application/json' } };
+
+export const options = {
+  scenarios: {
+    background: {
+      executor: 'constant-arrival-rate',
+      rate: {{ .Values.trafficGenerator.ratePerSecond }},
+      timeUnit: '1s',
+      duration: '8760h',
+      preAllocatedVUs: 10,
+      maxVUs: 50,
+    },
+  },
+  setupTimeout: '10m',
+  noConnectionReuse: true, // open a new connection each time, to reach all replicas evenly
+  maxRedirects: 0,         // measure our 302, never call the target site
+  discardResponseBodies: true,
+};
+
+function create(params) {
+  const body = JSON.stringify({ url: `https://example.com/${Math.random()}` });
+  return http.post(`${BASE}/api/v1/urls`, body, { ...JSON_HEADERS, ...params });
+}
+
+// Create 20 codes to reuse. Retries, because the API may still be starting.
+export function setup() {
+  const codes = [];
+  while (codes.length < 20) {
+    const res = create({ responseType: 'text' });
+    if (res.status === 201) {
+      codes.push(res.json('code'));
+    } else {
+      sleep(2);
+    }
+  }
+  return codes;
+}
+
+// About 80% redirects, 15% creates, 5% stats or misses.
+export default function (codes) {
+  const code = codes[Math.floor(Math.random() * codes.length)];
+  const dice = Math.random();
+  if (dice < 0.8) {
+    http.get(`${BASE}/${code}`, { tags: { name: 'redirect' } });
+  } else if (dice < 0.95) {
+    create({ tags: { name: 'create' } });
+  } else if (dice < 0.975) {
+    http.get(`${BASE}/api/v1/urls/${code}`, { tags: { name: 'stats' } });
+  } else {
+    http.get(`${BASE}/0000000`, { tags: { name: 'miss' } });
+  }
+}
+{{- end }}
+{{- if .Values.trafficGenerator.enabled }}
+{{- /* Constant background traffic. Without requests the SLI ratios are 0/0 = NaN,
+       and burn-rate alerts can never fire. See docs/slos.md. */}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: traffic-generator
+  labels: {{- include "urlshort.labels" (dict "name" "traffic-generator" "root" $) | nindent 4 }}
+data:
+  traffic.js: | {{- include "urlshort.trafficScript" . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traffic-generator
+  labels: {{- include "urlshort.labels" (dict "name" "traffic-generator" "root" $) | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}   # never two generators at once, the rate would double
+  selector:
+    matchLabels: {app: traffic-generator}
+  template:
+    metadata:
+      labels: {{- include "urlshort.labels" (dict "name" "traffic-generator" "root" $) | nindent 8 }}
+      annotations:
+        checksum/script: {{ include "urlshort.trafficScript" . | sha256sum }}   # restart on change
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 12345   # the k6 user in the image
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: k6
+          image: {{ .Values.trafficGenerator.image }}
+          # No summary or thresholds, so k6 does not keep every sample in memory forever.
+          args: [run, --quiet, --summary-mode=disabled, --no-thresholds, --no-usage-report, /scripts/traffic.js]
+          resources: {{- toYaml .Values.trafficGenerator.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: script, mountPath: /scripts}
+      volumes:
+        - name: script
+          configMap: {name: traffic-generator}
+{{- end }}
