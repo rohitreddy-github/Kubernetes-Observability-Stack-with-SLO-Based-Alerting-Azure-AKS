@@ -1,0 +1,28 @@
+# --- Python ---
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# --- Terraform (.terraform.lock.hcl is committed on purpose) ---
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+tfplan
+*.tfplan
+
+# --- Secrets and generated config ---
+.env
+deploy/monitoring/alertmanager-config.yaml
+kubeconfig*
+*.pem
+*.key
+
+# --- Misc ---
+*.log
+.run/
+.vscode/
+.DS_Store

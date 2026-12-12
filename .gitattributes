@@ -1,0 +1,3 @@
+# The repo is edited on Windows but run in WSL/Linux: always use LF.
+* text=auto eol=lf
+*.png binary
