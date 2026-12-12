@@ -729,6 +729,7 @@
             "fillOpacity": 0,
             "showPoints": "never",
             "spanNulls": false,
+            "axisSoftMax": 0.1,
             "thresholdsStyle": {
               "mode": "dashed"
             }
@@ -960,7 +961,8 @@
             "lineWidth": 2,
             "fillOpacity": 0,
             "showPoints": "never",
-            "spanNulls": false
+            "spanNulls": false,
+            "axisSoftMax": 5
           }
         },
         "overrides": [
@@ -996,7 +998,7 @@
     {
       "id": 15,
       "type": "row",
-      "title": "Chaos",
+      "title": "Chaos and alerts",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -1039,20 +1041,8 @@
         "defaults": {
           "unit": "none",
           "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "#383838"
-              },
-              {
-                "value": 1,
-                "color": "#dc3c3d"
-              }
-            ]
+            "mode": "fixed",
+            "fixedColor": "#383838"
           },
           "mappings": [
             {
@@ -1060,10 +1050,12 @@
               "options": {
                 "0": {
                   "text": "off",
+                  "color": "#383838",
                   "index": 0
                 },
                 "1": {
                   "text": "ACTIVE",
+                  "color": "#dc3c3d",
                   "index": 1
                 }
               }
@@ -1082,19 +1074,83 @@
     },
     {
       "id": 17,
+      "type": "state-timeline",
+      "title": "Alerts",
+      "description": "Empty when no alert is pending or firing.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (alertname) (ALERTS{alertname=~\"Urlshort.*|PostgresDown\",alertstate=\"pending\"} or ALERTS{alertname=~\"Urlshort.*|PostgresDown\",alertstate=\"firing\"} * 2)",
+          "legendFormat": "{{alertname}}",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#383838"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "pending",
+                  "color": "#fbb315",
+                  "index": 0
+                },
+                "2": {
+                  "text": "FIRING",
+                  "color": "#dc3c3d",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "auto",
+        "mergeValues": true,
+        "legend": {
+          "showLegend": false
+        }
+      }
+    },
+    {
+      "id": 18,
       "type": "row",
       "title": "Database",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 36,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 18,
+      "id": 19,
       "type": "stat",
       "title": "Postgres up",
       "description": "From postgres-exporter.",
@@ -1104,7 +1160,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 29,
+        "y": 37,
         "w": 4,
         "h": 8
       },
@@ -1171,7 +1227,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "type": "timeseries",
       "title": "Connections by state",
       "description": "",
@@ -1181,7 +1237,7 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 29,
+        "y": 37,
         "w": 6,
         "h": 8
       },
@@ -1274,7 +1330,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "type": "timeseries",
       "title": "Query p95 by query",
       "description": "Includes the wait for a pooled connection.",
@@ -1284,7 +1340,7 @@
       },
       "gridPos": {
         "x": 10,
-        "y": 29,
+        "y": 37,
         "w": 7,
         "h": 8
       },
@@ -1392,7 +1448,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "type": "timeseries",
       "title": "Database errors per second",
       "description": "",
@@ -1402,7 +1458,7 @@
       },
       "gridPos": {
         "x": 17,
-        "y": 29,
+        "y": 37,
         "w": 7,
         "h": 8
       },
@@ -1431,7 +1487,8 @@
             "lineWidth": 2,
             "fillOpacity": 0,
             "showPoints": "never",
-            "spanNulls": false
+            "spanNulls": false,
+            "axisSoftMax": 1
           }
         },
         "overrides": [
@@ -1465,20 +1522,20 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "type": "row",
       "title": "Kubernetes resources (API pods)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 45,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 23,
+      "id": 24,
       "type": "timeseries",
       "title": "CPU usage vs request and limit",
       "description": "In CPU cores.",
@@ -1488,7 +1545,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 46,
         "w": 12,
         "h": 8
       },
@@ -1610,7 +1667,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 25,
       "type": "timeseries",
       "title": "CPU throttling",
       "description": "Share of 100 ms CPU periods in which the pod hit its limit. The dashed line is the alert threshold.",
@@ -1620,7 +1677,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 38,
+        "y": 46,
         "w": 12,
         "h": 8
       },
@@ -1684,7 +1741,7 @@
       }
     },
     {
-      "id": 25,
+      "id": 26,
       "type": "timeseries",
       "title": "Memory working set vs limit",
       "description": "",
@@ -1694,7 +1751,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 46,
+        "y": 54,
         "w": 12,
         "h": 8
       },
@@ -1779,7 +1836,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 27,
       "type": "timeseries",
       "title": "Container restarts",
       "description": "",
@@ -1789,7 +1846,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 46,
+        "y": 54,
         "w": 6,
         "h": 8
       },
@@ -1836,7 +1893,7 @@
       }
     },
     {
-      "id": 27,
+      "id": 28,
       "type": "timeseries",
       "title": "Ready replicas",
       "description": "",
@@ -1846,7 +1903,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 46,
+        "y": 54,
         "w": 6,
         "h": 8
       },
@@ -1946,20 +2003,20 @@
       }
     },
     {
-      "id": 28,
+      "id": 29,
       "type": "row",
       "title": "Business",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 54,
+        "y": 62,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 29,
+      "id": 30,
       "type": "timeseries",
       "title": "URLs created per minute",
       "description": "",
@@ -1969,7 +2026,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 55,
+        "y": 63,
         "w": 12,
         "h": 8
       },
@@ -2032,7 +2089,7 @@
       }
     },
     {
-      "id": 30,
+      "id": 31,
       "type": "timeseries",
       "title": "Redirect hit ratio",
       "description": "Share of redirect lookups that found a URL.",
@@ -2042,7 +2099,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 55,
+        "y": 63,
         "w": 12,
         "h": 8
       },

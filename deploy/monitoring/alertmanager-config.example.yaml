@@ -1,0 +1,52 @@
+# Template for alertmanager-config.yaml. `make alertmanager-config` fills in the Slack
+# webhook URL from .env. The rendered file holds a secret and is git-ignored.
+# Without a webhook, the SLACK blocks are removed: alerts are still grouped, routed and
+# inhibited, and can be seen in the Alertmanager UI and API, but nothing is sent.
+alertmanager:
+  config:
+    global:
+      resolve_timeout: 5m
+      # BEGIN SLACK
+      slack_api_url: "__SLACK_WEBHOOK_URL__"
+      # END SLACK
+
+    route:
+      # Only our own severities (page, ticket) are sent. Everything else, including Watchdog,
+      # InfoInhibitor and the chart's built-in alerts, stays visible but sends nothing.
+      receiver: "null"
+      group_by: [alertname, severity]
+      group_wait: 30s
+      group_interval: 2m
+      repeat_interval: 1h
+      routes:
+        - {matchers: ['severity="page"'], receiver: slack-page}
+        - {matchers: ['severity="ticket"'], receiver: slack-ticket}
+
+    inhibit_rules:
+      # When the whole API is down, its error, latency and burn-rate alerts add only noise.
+      - source_matchers: ['alertname="UrlshortApiDown"']
+        target_matchers: ['alertname=~"UrlshortHighErrorRate|UrlshortHighLatencyP95|Urlshort.*BudgetBurn.*"']
+        equal: [namespace]
+
+    receivers:
+      - name: "null"
+      - name: slack-page
+        # BEGIN SLACK
+        slack_configs:
+          - send_resolved: true
+            color: '{{ if eq .Status "firing" }}danger{{ else }}good{{ end }}'
+            title: '{{ if eq .Status "firing" }}🔴 PAGE{{ else }}✅ RESOLVED{{ end }}: {{ .CommonLabels.alertname }}'
+            text: &text |-
+              {{ range .Alerts }}*{{ .Annotations.summary }}*
+              {{ .Annotations.description }}
+              Severity: {{ .Labels.severity }} | Status: {{ .Status }} | <{{ .Annotations.runbook_url }}|Runbook>
+              {{ end }}
+        # END SLACK
+      - name: slack-ticket
+        # BEGIN SLACK
+        slack_configs:
+          - send_resolved: true
+            color: '{{ if eq .Status "firing" }}warning{{ else }}good{{ end }}'
+            title: '{{ if eq .Status "firing" }}🟡 TICKET{{ else }}✅ RESOLVED{{ end }}: {{ .CommonLabels.alertname }}'
+            text: *text
+        # END SLACK

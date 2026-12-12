@@ -42,6 +42,7 @@ trafficGenerator:
 # it is off by default and on in values-kind.yaml and values-eks.yaml.
 monitoring:
   enabled: false
+  runbookBaseUrl: https://github.com/rohitreddy-github/k8s-observability-slo/blob/main/docs/runbook.md
 
 slo:
   availabilityBudget: 0.005   # 99.5% of requests are not 5xx

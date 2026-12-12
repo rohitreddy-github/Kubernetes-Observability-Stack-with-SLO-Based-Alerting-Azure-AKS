@@ -1,0 +1,93 @@
+# Unit tests for the alert rules, run by `make lint` with `promtool test rules`.
+# Prometheus simulates the series below, so hours of traffic are checked in milliseconds.
+# Each test has 2 h of healthy traffic first: 5.33 req/s = 80 requests per 15 s scrape.
+rule_files: [rules.yaml]
+evaluation_interval: 15s
+
+tests:
+  - name: healthy traffic fires nothing
+    interval: 15s
+    input_series:
+      - {series: 'up{job="urlshort-api"}', values: '1x640'}
+      - {series: 'pg_up', values: '1x640'}
+      - {series: 'http_requests_total{job="urlshort-api",status="302"}', values: '0+80x640'}
+      - {series: 'http_request_duration_seconds_bucket{job="urlshort-api",le="0.3"}', values: '0+80x640'}
+      - {series: 'http_request_duration_seconds_bucket{job="urlshort-api",le="+Inf"}', values: '0+80x640'}
+      - {series: 'http_request_duration_seconds_count{job="urlshort-api"}', values: '0+80x640'}
+    promql_expr_test:
+      - {expr: 'urlshort:sli_errors:ratio_rate5m', eval_time: 2h, exp_samples: [{labels: 'urlshort:sli_errors:ratio_rate5m', value: 0}]}
+      - {expr: 'urlshort:error_budget_remaining:availability', eval_time: 2h, exp_samples: [{labels: 'urlshort:error_budget_remaining:availability', value: 1}]}
+      - {expr: 'count(ALERTS)', eval_time: 2h30m, exp_samples: []}
+
+  - name: 50 percent errors fire the threshold alert first and the fast burn later
+    interval: 15s
+    input_series:
+      - {series: 'up{job="urlshort-api"}', values: '1x640'}
+      - {series: 'pg_up', values: '1x640'}
+      - {series: 'http_requests_total{job="urlshort-api",status="302"}', values: '0+80x480 38440+40x159'}
+      - {series: 'http_requests_total{job="urlshort-api",status="500"}', values: '0x480 40+40x159'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="UrlshortHighErrorRate",alertstate="firing"})', eval_time: 2h5m, exp_samples: [{labels: '{}', value: 1}]}
+      - {expr: 'count(ALERTS{alertname="UrlshortAvailabilityBudgetBurnFast",alertstate="firing"})', eval_time: 2h8m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="UrlshortAvailabilityBudgetBurnFast",alertstate="firing"})', eval_time: 2h13m, exp_samples: [{labels: '{}', value: 1}]}
+      - {expr: 'count(ALERTS{alertname=~"UrlshortLatency.*"})', eval_time: 2h30m, exp_samples: []}
+
+  - name: 2 percent errors stay below the fast burn but fire the slow burn in the end
+    interval: 1m
+    input_series:
+      - {series: 'up{job="urlshort-api"}', values: '1x1200'}
+      - {series: 'pg_up', values: '1x1200'}
+      - {series: 'http_requests_total{job="urlshort-api",status="302"}', values: '0+300x600 180290+290x599'}
+      - {series: 'http_requests_total{job="urlshort-api",status="500"}', values: '0x600 10+10x599'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="UrlshortAvailabilityBudgetBurnSlow",alertstate="firing"})', eval_time: 11h, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="UrlshortAvailabilityBudgetBurnSlow",alertstate="firing"})', eval_time: 17h, exp_samples: [{labels: '{}', value: 1}]}
+      - {expr: 'count(ALERTS{alertname=~"Urlshort(HighErrorRate|AvailabilityBudgetBurnFast)"})', eval_time: 17h, exp_samples: []}
+
+  - name: slow requests fire the latency alerts only
+    interval: 15s
+    input_series:
+      - {series: 'up{job="urlshort-api"}', values: '1x640'}
+      - {series: 'pg_up', values: '1x640'}
+      - {series: 'http_requests_total{job="urlshort-api",status="302"}', values: '0+80x640'}
+      - {series: 'http_request_duration_seconds_bucket{job="urlshort-api",le="0.3"}', values: '0+80x480 38400x160'}
+      - {series: 'http_request_duration_seconds_bucket{job="urlshort-api",le="0.5"}', values: '0+80x480 38400x160'}
+      - {series: 'http_request_duration_seconds_bucket{job="urlshort-api",le="1"}', values: '0+80x640'}
+      - {series: 'http_request_duration_seconds_bucket{job="urlshort-api",le="+Inf"}', values: '0+80x640'}
+      - {series: 'http_request_duration_seconds_count{job="urlshort-api"}', values: '0+80x640'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="UrlshortHighLatencyP95",alertstate="firing"})', eval_time: 2h10m, exp_samples: [{labels: '{}', value: 1}]}
+      - {expr: 'count(ALERTS{alertname="UrlshortLatencyBudgetBurnFast",alertstate="firing"})', eval_time: 2h14m, exp_samples: [{labels: '{}', value: 1}]}
+      - {expr: 'count(ALERTS{alertname=~"UrlshortAvailability.*|UrlshortHighErrorRate"})', eval_time: 2h30m, exp_samples: []}
+
+  - name: API and database down, with targets gone and with targets failing
+    interval: 15s
+    input_series:
+      - {series: 'up{job="urlshort-api",pod="a"}', values: '1x40 0x40 stale'}
+      - {series: 'pg_up', values: '1x40 0x40 stale'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname=~"UrlshortApiDown|PostgresDown"})', eval_time: 9m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname=~"UrlshortApiDown|PostgresDown",alertstate="firing"})', eval_time: 12m, exp_samples: [{labels: '{}', value: 2}]}
+      - {expr: 'count(ALERTS{alertname=~"UrlshortApiDown|PostgresDown",alertstate="firing"})', eval_time: 25m, exp_samples: [{labels: '{}', value: 2}]}
+
+  - name: infrastructure alerts
+    interval: 15s
+    input_series:
+      - {series: 'up{job="urlshort-api"}', values: '1x80'}
+      - {series: 'pg_up', values: '1x80'}
+      - {series: 'kube_deployment_status_replicas_available{namespace="urlshort",deployment="urlshort-api"}', values: '1x80'}
+      - {series: 'kube_pod_container_status_restarts_total{namespace="urlshort",pod="a",container="api"}', values: '0x8 1x8 2x8 3x8 4x48'}
+      - {series: 'container_cpu_cfs_throttled_periods_total{namespace="urlshort",container="api",pod="a"}', values: '0+75x80'}
+      - {series: 'container_cpu_cfs_periods_total{namespace="urlshort",container="api",pod="a"}', values: '0+150x80'}
+      - {series: 'container_memory_working_set_bytes{namespace="urlshort",container="api",pod="a"}', values: '95x80'}
+      - {series: 'kube_pod_container_resource_limits{namespace="urlshort",container="api",pod="a",resource="memory"}', values: '100x80'}
+      - {series: 'db_errors_total{job="urlshort-api",query="resolve_code"}', values: '0+15x80'}
+    promql_expr_test:
+      - expr: 'count by (alertname) (ALERTS{alertstate="firing"})'
+        eval_time: 10m
+        exp_samples:
+          - {labels: '{alertname="UrlshortApiReplicasLow"}', value: 1}
+          - {labels: '{alertname="UrlshortPodCrashLooping"}', value: 1}
+          - {labels: '{alertname="UrlshortCpuThrottling"}', value: 1}
+          - {labels: '{alertname="UrlshortMemoryNearLimit"}', value: 1}
+          - {labels: '{alertname="UrlshortDbErrors"}', value: 1}

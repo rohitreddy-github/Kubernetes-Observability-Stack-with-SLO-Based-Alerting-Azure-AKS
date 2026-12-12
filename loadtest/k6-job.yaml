@@ -1,0 +1,44 @@
+# Runs one load test inside the cluster. scripts/loadtest.sh fills in __SCRIPT__ and creates
+# the ConfigMap from the files in loadtest/.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6-__SCRIPT__
+  labels: {app: k6-loadtest}
+spec:
+  backoffLimit: 0   # never repeat a load test automatically
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels: {app: k6-loadtest}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 12345
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: k6
+          image: grafana/k6:2.4.0
+          command: [sh, -c]
+          args:
+            - |
+              k6 run --quiet --no-usage-report --summary-export=/tmp/summary.json /scripts/__SCRIPT__.js
+              code=$?
+              echo "=== SUMMARY JSON ==="
+              cat /tmp/summary.json
+              # 99 = a threshold failed. That is a result, not a broken job.
+              [ $code -eq 99 ] && exit 0
+              exit $code
+          resources:
+            requests: {cpu: 200m, memory: 256Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts}
+      volumes:
+        - name: scripts
+          configMap: {name: k6-scripts}

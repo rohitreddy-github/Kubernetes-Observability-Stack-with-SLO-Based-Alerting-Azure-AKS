@@ -5,7 +5,8 @@ SHELL := /bin/bash
 
 .PHONY: help
 help: ## List targets
-	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*## "} {printf "  %-22s %s\n", $$1, $$2}'
+	@grep -hE '^[a-zA-Z0-9_<>-]+:.*## ' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*## "} {printf "  %-22s %s\n", $$1, $$2}'
+	@printf "  %-22s %s\n" "chaos-1 ... chaos-6" "Run a failure experiment and log the results (ENV=...)"
 
 .PHONY: check-tools
 check-tools: ## Check that all prerequisite tools are installed
@@ -58,6 +59,8 @@ test: $(VENV)/.installed ## Run pytest against a real Postgres
 build: ## Build the API image, tagged with the git short SHA
 	docker build -t $(IMAGE):$(TAG) app
 
+# Same version as the Prometheus that kube-prometheus-stack installs.
+PROMTOOL_IMAGE := quay.io/prometheus/prometheus:v3.17.0
 RUFF := $(VENV)/bin/ruff
 RUFF_FLAGS := --no-cache --line-length 100
 
@@ -68,6 +71,7 @@ lint: $(VENV)/.installed ## Run static checks
 	helm lint $(CHART) --set api.image.tag=lint
 	helm template urlshort $(CHART) -f $(CHART)/values-kind.yaml --set api.image.tag=lint >/dev/null
 	helm template urlshort $(CHART) -f $(CHART)/values-eks.yaml --set api.image.tag=lint >/dev/null
+	bash scripts/check-rules.sh $(PROMTOOL_IMAGE)
 
 .PHONY: kind-up
 kind-up: ## Create the local kind cluster (skips if it exists)
@@ -91,13 +95,17 @@ PG_EXPORTER_VERSION := 8.4.0
 PROM_REPO := https://prometheus-community.github.io/helm-charts
 # In the Linux home folder: helm cannot chmod files on /mnt/c.
 CHARTS := $(HOME)/.cache/k8s-observability-slo/charts
-KPS_VALUES := -f deploy/monitoring/kube-prometheus-stack-values.yaml
+KPS_VALUES := -f deploy/monitoring/kube-prometheus-stack-values.yaml -f deploy/monitoring/alertmanager-config.yaml
 ifeq ($(ENV),eks)
   KPS_VALUES += -f deploy/monitoring/kube-prometheus-stack-values-eks.yaml
 endif
 
+.PHONY: alertmanager-config
+alertmanager-config: ## Render the Alertmanager config from .env (SLACK_WEBHOOK_URL)
+	@bash scripts/render-alertmanager-config.sh
+
 .PHONY: deploy-monitoring
-deploy-monitoring: secrets ## Install the monitoring stack and Postgres exporter (ENV=kind|eks)
+deploy-monitoring: secrets alertmanager-config ## Install the monitoring stack and Postgres exporter (ENV=kind|eks)
 	@bash scripts/fetch-chart.sh $(PROM_REPO) kube-prometheus-stack $(KPS_VERSION) $(CHARTS)
 	@bash scripts/fetch-chart.sh $(PROM_REPO) prometheus-postgres-exporter $(PG_EXPORTER_VERSION) $(CHARTS)
 	$(HELM) upgrade --install kps $(CHARTS)/kube-prometheus-stack-$(KPS_VERSION).tgz \
@@ -121,3 +129,29 @@ port-forward: ## Start port-forwards in the background (ENV=kind|eks)
 .PHONY: port-forward-stop
 port-forward-stop: ## Stop the background port-forwards
 	@bash scripts/port-forward.sh stop
+
+# --reuse-values keeps the image and settings that are running now.
+.PHONY: chaos-reset
+chaos-reset: ## Undo all fault injection: chaos env vars, replicas and limits back to the chart
+	$(HELM) upgrade urlshort $(CHART) --namespace urlshort --reuse-values --wait --timeout 5m
+
+.PHONY: chaos-errors
+chaos-errors: ## Make a share of API requests fail, e.g. RATE=0.5
+	@test -n "$(RATE)" || { echo "usage: make chaos-errors RATE=0.5"; exit 2; }
+	$(KUBECTL) -n urlshort set env deploy/urlshort-api CHAOS_ERROR_RATE=$(RATE)
+	$(KUBECTL) -n urlshort rollout status deploy/urlshort-api --timeout=3m
+
+.PHONY: chaos-latency
+chaos-latency: ## Add latency to every API request, e.g. MS=500
+	@test -n "$(MS)" || { echo "usage: make chaos-latency MS=500"; exit 2; }
+	$(KUBECTL) -n urlshort set env deploy/urlshort-api CHAOS_LATENCY_MS=$(MS)
+	$(KUBECTL) -n urlshort rollout status deploy/urlshort-api --timeout=3m
+
+.PHONY: chaos-1 chaos-2 chaos-3 chaos-4 chaos-5 chaos-6
+chaos-1 chaos-2 chaos-3 chaos-4 chaos-5 chaos-6: chaos-%:
+	ENV=$(ENV) bash chaos/0$*-*.sh
+
+.PHONY: loadtest
+loadtest: ## Run a k6 load test in the cluster: SCRIPT=baseline|stress|spike
+	@test -n "$(SCRIPT)" || { echo "usage: make loadtest SCRIPT=baseline|stress|spike"; exit 2; }
+	bash scripts/loadtest.sh $(CONTEXT) $(ENV) $(SCRIPT)
