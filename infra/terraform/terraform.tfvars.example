@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+subscription_id    = "00000000-0000-0000-0000-000000000000"
+location           = "<region>"           # e.g. from: az account list-locations
+kubernetes_version = "<x.y.z>"            # az aks get-versions -l <region>
+node_vm_size       = "<Standard_...>"     # az vm list-skus / az vm list-usage
+alert_email        = "<you@example.com>"
+owner              = "<your-name>"

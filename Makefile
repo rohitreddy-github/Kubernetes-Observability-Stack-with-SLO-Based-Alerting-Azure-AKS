@@ -65,13 +65,44 @@ RUFF := $(VENV)/bin/ruff
 RUFF_FLAGS := --no-cache --line-length 100
 
 .PHONY: lint
-lint: $(VENV)/.installed ## Run static checks
+lint: $(VENV)/.installed tf-init ## Run static checks
+	$(TF) fmt -check
+	$(TF) validate
 	$(RUFF) check $(RUFF_FLAGS) --select E,F,I,B,UP app
 	$(RUFF) format $(RUFF_FLAGS) --check app
 	helm lint $(CHART) --set api.image.tag=lint
 	helm template urlshort $(CHART) -f $(CHART)/values-kind.yaml --set api.image.tag=lint >/dev/null
 	helm template urlshort $(CHART) -f $(CHART)/values-aks.yaml --set api.image.tag=lint >/dev/null
 	bash scripts/check-rules.sh $(PROMTOOL_IMAGE)
+
+# State, plan and providers live in the Linux home folder (chmod fails on /mnt/c).
+TERRAFORM ?= terraform
+TF_DIR := infra/terraform
+TF_STATE_DIR := $(HOME)/.local/share/k8s-observability-slo
+export TF_DATA_DIR := $(HOME)/.cache/k8s-observability-slo/tfdata
+TF := $(TERRAFORM) -chdir=$(TF_DIR)
+
+.PHONY: tf-init
+tf-init: ## Download the Terraform provider and set up local state
+	@mkdir -p -m 700 $(TF_STATE_DIR)
+	$(TF) init -input=false -lockfile=readonly -backend-config="path=$(TF_STATE_DIR)/terraform.tfstate"
+
+.PHONY: tf-plan
+tf-plan: tf-init ## Show what Terraform would create and save the plan (changes nothing)
+	$(TF) plan -input=false -out=$(TF_STATE_DIR)/tfplan
+
+.PHONY: tf-apply
+tf-apply: ## Apply the saved plan. CREATES BILLABLE RESOURCES; asks for "yes"
+	@echo "WARNING: this creates billable Azure resources. They cost money until destroyed (docs: PROGRESS.md)."
+	@read -r -p "Type yes to apply the saved plan: " a; test "$$a" = yes || { echo "aborted"; exit 1; }
+	$(TF) apply $(TF_STATE_DIR)/tfplan
+
+.PHONY: tf-destroy
+tf-destroy: ## Delete all Azure resources of this project; asks for "yes"
+	@echo "WARNING: this deletes the cluster, registry and budget. Data in the cluster is lost."
+	@echo "Uninstall the Helm releases and delete the PVCs first, or their disks may be left behind."
+	@read -r -p "Type yes to destroy: " a; test "$$a" = yes || { echo "aborted"; exit 1; }
+	$(TF) destroy -auto-approve
 
 .PHONY: kind-up
 kind-up: ## Create the local kind cluster (skips if it exists)
