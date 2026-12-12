@@ -1,0 +1,19 @@
+# prometheus-postgres-exporter, installed in the urlshort namespace.
+fullnameOverride: postgres-exporter
+
+config:
+  datasource:
+    host: postgres-client
+    userSecret: {name: urlshort-db, key: username}
+    passwordSecret: {name: urlshort-db, key: password}
+    port: "5432"
+    database: urlshort
+    sslmode: disable   # traffic stays inside the cluster
+
+serviceMonitor:
+  enabled: true
+  interval: 15s
+
+resources:
+  requests: {cpu: 20m, memory: 32Mi}
+  limits: {cpu: 200m, memory: 128Mi}

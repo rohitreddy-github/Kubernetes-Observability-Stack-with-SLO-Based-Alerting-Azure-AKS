@@ -3,3 +3,6 @@ postgres:
   storage:
     size: 5Gi
     storageClassName: gp3
+
+monitoring:
+  enabled: true   # run `make deploy-monitoring` first

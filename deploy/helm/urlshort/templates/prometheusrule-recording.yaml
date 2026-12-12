@@ -1,0 +1,35 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: urlshort-sli-recording
+  labels: {{- include "urlshort.labels" (dict "name" "urlshort-api" "root" $) | nindent 4 }}
+spec:
+  groups:
+    - name: urlshort-sli-recording
+      interval: 30s
+      rules:
+        {{- range list "5m" "30m" "1h" "6h" "3d" }}
+        # Availability: share of requests that failed with a 5xx. `or vector(0)` gives 0
+        # instead of "no data" while no 5xx has happened yet.
+        - record: urlshort:sli_errors:ratio_rate{{ . }}
+          expr: |
+            (sum(rate(http_requests_total{job="urlshort-api",status=~"5.."}[{{ . }}])) or vector(0))
+            /
+            sum(rate(http_requests_total{job="urlshort-api"}[{{ . }}]))
+        # Latency: share of requests that took longer than 300 ms.
+        - record: urlshort:sli_slow:ratio_rate{{ . }}
+          expr: |
+            1 - (
+              sum(rate(http_request_duration_seconds_bucket{job="urlshort-api",le="0.3"}[{{ . }}]))
+              /
+              sum(rate(http_request_duration_seconds_count{job="urlshort-api"}[{{ . }}]))
+            )
+        {{- end }}
+        # Error budget left, as a fraction (1 = untouched, 0 = used up, negative = overspent).
+        # The SLO window is 30 days, but Prometheus only keeps 3 days, so 3d is a proxy.
+        - record: urlshort:error_budget_remaining:availability
+          expr: 1 - (urlshort:sli_errors:ratio_rate3d / {{ .Values.slo.availabilityBudget }})
+        - record: urlshort:error_budget_remaining:latency
+          expr: 1 - (urlshort:sli_slow:ratio_rate3d / {{ .Values.slo.latencyBudget }})
+{{- end }}

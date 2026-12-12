@@ -86,6 +86,29 @@ kind-load: build ## Build the image and load it into kind
 secrets: ## Create Kubernetes secrets if missing (ENV=kind|eks)
 	@bash scripts/create-secrets.sh $(CONTEXT)
 
+KPS_VERSION := 96.2.1
+PG_EXPORTER_VERSION := 8.4.0
+PROM_REPO := https://prometheus-community.github.io/helm-charts
+# In the Linux home folder: helm cannot chmod files on /mnt/c.
+CHARTS := $(HOME)/.cache/k8s-observability-slo/charts
+KPS_VALUES := -f deploy/monitoring/kube-prometheus-stack-values.yaml
+ifeq ($(ENV),eks)
+  KPS_VALUES += -f deploy/monitoring/kube-prometheus-stack-values-eks.yaml
+endif
+
+.PHONY: deploy-monitoring
+deploy-monitoring: secrets ## Install the monitoring stack and Postgres exporter (ENV=kind|eks)
+	@bash scripts/fetch-chart.sh $(PROM_REPO) kube-prometheus-stack $(KPS_VERSION) $(CHARTS)
+	@bash scripts/fetch-chart.sh $(PROM_REPO) prometheus-postgres-exporter $(PG_EXPORTER_VERSION) $(CHARTS)
+	$(HELM) upgrade --install kps $(CHARTS)/kube-prometheus-stack-$(KPS_VERSION).tgz \
+		--namespace monitoring $(KPS_VALUES) --wait --timeout 15m
+	$(HELM) upgrade --install postgres-exporter $(CHARTS)/prometheus-postgres-exporter-$(PG_EXPORTER_VERSION).tgz \
+		--namespace urlshort -f deploy/monitoring/postgres-exporter-values.yaml --wait --timeout 5m
+
+.PHONY: grafana-password
+grafana-password: ## Print the Grafana admin password (ENV=kind|eks)
+	@$(KUBECTL) -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d; echo
+
 .PHONY: deploy-app
 deploy-app: secrets ## Install or upgrade the app chart (ENV=kind|eks)
 	$(HELM) upgrade --install urlshort $(CHART) --namespace urlshort \

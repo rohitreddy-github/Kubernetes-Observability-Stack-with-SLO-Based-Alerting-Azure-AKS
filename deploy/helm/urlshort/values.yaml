@@ -37,3 +37,12 @@ trafficGenerator:
   resources:
     requests: {cpu: 50m, memory: 64Mi}
     limits: {cpu: 200m, memory: 256Mi}
+
+# ServiceMonitor, Prometheus rules and dashboard. Needs the kube-prometheus-stack CRDs, so
+# it is off by default and on in values-kind.yaml and values-eks.yaml.
+monitoring:
+  enabled: false
+
+slo:
+  availabilityBudget: 0.005   # 99.5% of requests are not 5xx
+  latencyBudget: 0.01         # 99% of requests finish in under 300 ms

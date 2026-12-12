@@ -28,6 +28,9 @@ case ${1:-} in
   start)
     stop
     start "$2" api urlshort urlshort-api 8080:80
+    start "$2" grafana monitoring kps-grafana 3000:80
+    start "$2" prometheus monitoring kps-kube-prometheus-stack-prometheus 9090:9090
+    start "$2" alertmanager monitoring kps-kube-prometheus-stack-alertmanager 9093:9093
     ;;
   stop) stop ;;
   *) echo "usage: $0 start <kube-context> | stop" >&2; exit 2 ;;

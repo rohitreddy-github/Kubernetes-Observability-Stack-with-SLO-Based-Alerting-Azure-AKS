@@ -2,3 +2,6 @@
 api:
   image:
     pullPolicy: Never
+
+monitoring:
+  enabled: true   # run `make deploy-monitoring` first

@@ -1,0 +1,16 @@
+{{- if .Values.monitoring.enabled }}
+# Found by Prometheus because kube-prometheus-stack-values.yaml sets
+# serviceMonitorSelectorNilUsesHelmValues: false. Adding the label `release: kps` also works.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: urlshort-api
+  labels: {{- include "urlshort.labels" (dict "name" "urlshort-api" "root" $) | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {app: urlshort-api}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+{{- end }}
