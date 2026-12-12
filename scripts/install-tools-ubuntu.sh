@@ -60,6 +60,10 @@ echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft.gpg] https://packa
   sudo tee /etc/apt/sources.list.d/azure-cli.list >/dev/null
 sudo apt-get update
 sudo apt-get install -y "azure-cli=$AZURE_CLI_VERSION"
+# Docker Desktop links ~/.azure to the Windows drive, where az cannot set file permissions.
+if ! grep -q AZURE_CONFIG_DIR ~/.profile; then
+  echo 'export AZURE_CONFIG_DIR="$HOME/.azure-cli"' >>~/.profile
+fi
 
 echo
 echo "Done. Close and reopen the Ubuntu terminal, then run: make check-tools"
