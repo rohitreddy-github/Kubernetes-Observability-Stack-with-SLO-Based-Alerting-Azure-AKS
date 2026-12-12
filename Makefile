@@ -22,16 +22,16 @@ IMAGE := urlshort-api
 # this folder, for this one command, without touching the user's git config.
 TAG ?= $(or $(shell git -c safe.directory="$(CURDIR)" log -1 --format=%h -- app 2>/dev/null),dev)
 
-# Every cluster command names its context, so ENV=kind can never touch EKS or vice versa.
+# Every cluster command names its context, so ENV=kind can never touch AKS or vice versa.
 ENV ?= kind
 KIND_CLUSTER := obs
-EKS_CLUSTER := obs-eks
+AKS_CLUSTER := obs-aks
 ifeq ($(ENV),kind)
   CONTEXT := kind-$(KIND_CLUSTER)
-else ifeq ($(ENV),eks)
-  CONTEXT := $(EKS_CLUSTER)
+else ifeq ($(ENV),aks)
+  CONTEXT := $(AKS_CLUSTER)
 else
-  $(error ENV must be kind or eks)
+  $(error ENV must be kind or aks)
 endif
 KUBECTL := kubectl --context $(CONTEXT)
 HELM := helm --kube-context $(CONTEXT)
@@ -70,7 +70,7 @@ lint: $(VENV)/.installed ## Run static checks
 	$(RUFF) format $(RUFF_FLAGS) --check app
 	helm lint $(CHART) --set api.image.tag=lint
 	helm template urlshort $(CHART) -f $(CHART)/values-kind.yaml --set api.image.tag=lint >/dev/null
-	helm template urlshort $(CHART) -f $(CHART)/values-eks.yaml --set api.image.tag=lint >/dev/null
+	helm template urlshort $(CHART) -f $(CHART)/values-aks.yaml --set api.image.tag=lint >/dev/null
 	bash scripts/check-rules.sh $(PROMTOOL_IMAGE)
 
 .PHONY: kind-up
@@ -87,7 +87,7 @@ kind-load: build ## Build the image and load it into kind
 	kind load docker-image $(IMAGE):$(TAG) --name $(KIND_CLUSTER)
 
 .PHONY: secrets
-secrets: ## Create Kubernetes secrets if missing (ENV=kind|eks)
+secrets: ## Create Kubernetes secrets if missing (ENV=kind|aks)
 	@bash scripts/create-secrets.sh $(CONTEXT)
 
 KPS_VERSION := 96.2.1
@@ -96,8 +96,8 @@ PROM_REPO := https://prometheus-community.github.io/helm-charts
 # In the Linux home folder: helm cannot chmod files on /mnt/c.
 CHARTS := $(HOME)/.cache/k8s-observability-slo/charts
 KPS_VALUES := -f deploy/monitoring/kube-prometheus-stack-values.yaml -f deploy/monitoring/alertmanager-config.yaml
-ifeq ($(ENV),eks)
-  KPS_VALUES += -f deploy/monitoring/kube-prometheus-stack-values-eks.yaml
+ifeq ($(ENV),aks)
+  KPS_VALUES += -f deploy/monitoring/kube-prometheus-stack-values-aks.yaml
 endif
 
 .PHONY: alertmanager-config
@@ -105,7 +105,7 @@ alertmanager-config: ## Render the Alertmanager config from .env (SLACK_WEBHOOK_
 	@bash scripts/render-alertmanager-config.sh
 
 .PHONY: deploy-monitoring
-deploy-monitoring: secrets alertmanager-config ## Install the monitoring stack and Postgres exporter (ENV=kind|eks)
+deploy-monitoring: secrets alertmanager-config ## Install the monitoring stack and Postgres exporter (ENV=kind|aks)
 	@bash scripts/fetch-chart.sh $(PROM_REPO) kube-prometheus-stack $(KPS_VERSION) $(CHARTS)
 	@bash scripts/fetch-chart.sh $(PROM_REPO) prometheus-postgres-exporter $(PG_EXPORTER_VERSION) $(CHARTS)
 	$(HELM) upgrade --install kps $(CHARTS)/kube-prometheus-stack-$(KPS_VERSION).tgz \
@@ -114,16 +114,16 @@ deploy-monitoring: secrets alertmanager-config ## Install the monitoring stack a
 		--namespace urlshort -f deploy/monitoring/postgres-exporter-values.yaml --wait --timeout 5m
 
 .PHONY: grafana-password
-grafana-password: ## Print the Grafana admin password (ENV=kind|eks)
+grafana-password: ## Print the Grafana admin password (ENV=kind|aks)
 	@$(KUBECTL) -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d; echo
 
 .PHONY: deploy-app
-deploy-app: secrets ## Install or upgrade the app chart (ENV=kind|eks)
+deploy-app: secrets ## Install or upgrade the app chart (ENV=kind|aks)
 	$(HELM) upgrade --install urlshort $(CHART) --namespace urlshort \
 		-f $(CHART)/values-$(ENV).yaml --set api.image.tag=$(TAG) --wait --timeout 5m
 
 .PHONY: port-forward
-port-forward: ## Start port-forwards in the background (ENV=kind|eks)
+port-forward: ## Start port-forwards in the background (ENV=kind|aks)
 	@bash scripts/port-forward.sh start $(CONTEXT)
 
 .PHONY: port-forward-stop

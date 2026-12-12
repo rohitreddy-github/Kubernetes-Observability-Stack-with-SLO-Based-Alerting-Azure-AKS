@@ -39,7 +39,7 @@ trafficGenerator:
     limits: {cpu: 200m, memory: 256Mi}
 
 # ServiceMonitor, Prometheus rules and dashboard. Needs the kube-prometheus-stack CRDs, so
-# it is off by default and on in values-kind.yaml and values-eks.yaml.
+# it is off by default and on in values-kind.yaml and values-aks.yaml.
 monitoring:
   enabled: false
   runbookBaseUrl: https://github.com/rohitreddy-github/k8s-observability-slo/blob/main/docs/runbook.md

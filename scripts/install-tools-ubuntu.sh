@@ -8,6 +8,7 @@ KIND_VERSION=v0.33.0
 KUBECTL_VERSION=v1.36.8
 HELM_VERSION=v3.22.2
 TERRAFORM_VERSION=1.17.3-1
+AZURE_CLI_VERSION=2.94.1-1~noble # for Ubuntu 24.04 (noble)
 
 if [ "$(id -u)" -eq 0 ]; then
   echo "Run this as your normal user, not as root." >&2
@@ -23,7 +24,7 @@ fetch() { curl -fsSL --retry 5 --retry-all-errors "$1" -o "$2"; }
 
 echo "== apt packages"
 sudo apt-get update
-sudo apt-get install -y make git jq curl unzip gnupg python3 python3-venv python3-pip
+sudo apt-get install -y make git jq curl gnupg python3 python3-venv python3-pip
 
 echo "== terraform"
 fetch https://apt.releases.hashicorp.com/gpg "$tmp/hashicorp.asc"
@@ -52,10 +53,13 @@ fetch "https://get.helm.sh/$helm_tar.sha256sum" "$tmp/helm.sha256"
 (cd "$tmp" && sha256sum -c helm.sha256 && tar -xzf "$helm_tar")
 install -m 0755 "$tmp/linux-amd64/helm" "$bin/helm"
 
-echo "== aws cli v2"
-fetch https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip "$tmp/awscli.zip"
-unzip -q "$tmp/awscli.zip" -d "$tmp"
-"$tmp/aws/install" --install-dir "$HOME/.local/aws-cli" --bin-dir "$bin" --update
+echo "== azure cli"
+fetch https://packages.microsoft.com/keys/microsoft.asc "$tmp/microsoft.asc"
+sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/microsoft.gpg "$tmp/microsoft.asc"
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/azure-cli/ noble main" |
+  sudo tee /etc/apt/sources.list.d/azure-cli.list >/dev/null
+sudo apt-get update
+sudo apt-get install -y "azure-cli=$AZURE_CLI_VERSION"
 
 echo
 echo "Done. Close and reopen the Ubuntu terminal, then run: make check-tools"

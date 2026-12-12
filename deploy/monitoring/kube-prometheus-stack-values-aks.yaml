@@ -1,10 +1,10 @@
-# Extra settings for EKS: keep Prometheus data on an EBS volume.
+# Extra settings for AKS: keep Prometheus data on an Azure disk.
 prometheus:
   prometheusSpec:
     storageSpec:
       volumeClaimTemplate:
         spec:
-          storageClassName: gp3
+          storageClassName: managed-csi
           accessModes: [ReadWriteOnce]
           resources:
             requests:

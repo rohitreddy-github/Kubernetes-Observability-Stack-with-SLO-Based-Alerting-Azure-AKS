@@ -1,0 +1,8 @@
+# AKS: the Makefile sets api.image.repository to the ACR login server from the Terraform output.
+postgres:
+  storage:
+    size: 5Gi
+    storageClassName: managed-csi   # built into AKS, Standard SSD
+
+monitoring:
+  enabled: true   # run `make deploy-monitoring` first

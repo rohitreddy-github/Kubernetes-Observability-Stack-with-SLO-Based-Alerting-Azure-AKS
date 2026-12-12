@@ -1,4 +1,4 @@
-# kube-prometheus-stack settings shared by kind and EKS. Release name: kps.
+# kube-prometheus-stack settings shared by kind and AKS. Release name: kps.
 
 prometheus:
   prometheusSpec:
@@ -35,7 +35,7 @@ grafana:
     limits: {memory: 512Mi}
 
 # These control-plane components cannot be scraped on kind (they listen on localhost) or on
-# EKS (AWS runs them). Leaving them enabled only creates alerts that always fire.
+# AKS (Azure runs them). Leaving them enabled only creates alerts that always fire.
 kubeControllerManager: {enabled: false}
 kubeScheduler: {enabled: false}
 kubeEtcd: {enabled: false}

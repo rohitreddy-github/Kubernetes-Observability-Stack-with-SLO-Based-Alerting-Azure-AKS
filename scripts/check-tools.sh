@@ -27,7 +27,7 @@ check required kind kind version
 check required kubectl kubectl version --client
 check required helm helm version --short
 check required terraform terraform version
-check required aws aws --version
+check required az az version --query '"azure-cli"' -o tsv
 check required python3 python3 --version
 check required make make --version
 check required git git --version
@@ -35,12 +35,12 @@ check required jq jq --version
 check required curl curl --version
 check optional k6 k6 version
 
-# AWS login is only needed from Phase 5, so it never fails this check.
-if command -v aws >/dev/null 2>&1; then
-  if aws sts get-caller-identity >/dev/null 2>&1; then
-    echo "AWS login: working"
+# The Azure login is only needed for AKS, not for kind, so it never fails this check.
+if command -v az >/dev/null 2>&1; then
+  if az account show >/dev/null 2>&1; then
+    echo "Azure login: working"
   else
-    echo "AWS login: not configured yet (needed by Phase 5)"
+    echo "Azure login: NOT LOGGED IN, run: az login --use-device-code"
   fi
 fi
 

@@ -31,7 +31,7 @@ spec:
               valueFrom: {secretKeyRef: {name: {{ .Values.postgres.existingSecret }}, key: username}}
             - name: POSTGRES_PASSWORD
               valueFrom: {secretKeyRef: {name: {{ .Values.postgres.existingSecret }}, key: password}}
-            # A subfolder, because a fresh EBS volume contains lost+found and initdb
+            # A subfolder, because a fresh cloud disk contains lost+found and initdb
             # refuses to use a folder that is not empty.
             - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
           readinessProbe:

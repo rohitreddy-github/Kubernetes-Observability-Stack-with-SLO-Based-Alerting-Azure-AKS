@@ -2,9 +2,9 @@
 
 One section per alert. Every Slack message links here.
 
-**First, for any alert:** open the Grafana dashboard `urlshort overview` and check the "Fault injection active" panel. If it says ACTIVE, the failure was injected on purpose. `make chaos-reset ENV=kind` (or `ENV=eks`) ends it.
+**First, for any alert:** open the Grafana dashboard `urlshort overview` and check the "Fault injection active" panel. If it says ACTIVE, the failure was injected on purpose. `make chaos-reset ENV=kind` (or `ENV=aks`) ends it.
 
-The commands assume `kubectl` points at the right cluster: `kubectl config use-context kind-obs` for kind, `obs-eks` for EKS.
+The commands assume `kubectl` points at the right cluster: `kubectl config use-context kind-obs` for kind, `obs-aks` for AKS.
 
 - `page`: users are affected now, act immediately.
 - `ticket`: look at it during working hours.
@@ -107,7 +107,7 @@ kubectl -n urlshort describe pod postgres-0 | tail -20
 kubectl -n urlshort logs deploy/postgres-exporter --tail=10
 ```
 
-**Resolve:** scaled to 0: `kubectl -n urlshort scale sts/postgres --replicas=1`. PVC `Pending` on EKS: check the EBS CSI driver and its IAM role. If Postgres is fine, restart the exporter: `kubectl -n urlshort rollout restart deploy/postgres-exporter`. The API reconnects by itself.
+**Resolve:** scaled to 0: `kubectl -n urlshort scale sts/postgres --replicas=1`. PVC `Pending` on AKS: run `kubectl -n urlshort describe pvc` and check that the `managed-csi` StorageClass exists. If Postgres is fine, restart the exporter: `kubectl -n urlshort rollout restart deploy/postgres-exporter`. The API reconnects by itself.
 
 ## UrlshortDbErrors
 

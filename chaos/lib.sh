@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Shared helpers for the failure experiments. Source this file; do not run it.
-# ENV=kind|eks selects the cluster (default kind).
+# ENV=kind|aks selects the cluster (default kind).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 ENV=${ENV:-kind}
 case $ENV in
   kind) CONTEXT=kind-obs ;;
-  eks) CONTEXT=obs-eks ;;
-  *) echo "ENV must be kind or eks" >&2; exit 2 ;;
+  aks) CONTEXT=obs-aks ;;
+  *) echo "ENV must be kind or aks" >&2; exit 2 ;;
 esac
 
 LOG=docs/results/chaos-log.csv
