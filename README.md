@@ -27,7 +27,7 @@ Most monitoring tells you that a machine is busy. This stack answers the questio
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph azure["Azure, Central India (Terraform)"]
     acr[(Container Registry)]
     subgraph aks["AKS: 2 nodes, Azure CNI Overlay"]

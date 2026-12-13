@@ -1,7 +1,7 @@
 # Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   user([You, via kubectl port-forward])
   subgraph azure["Azure, Central India (Terraform)"]
     acr[(Container Registry)]
