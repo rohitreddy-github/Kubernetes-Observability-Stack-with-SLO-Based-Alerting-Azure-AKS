@@ -22,6 +22,13 @@ resource "azurerm_kubernetes_cluster" "this" {
     os_disk_size_gb = 32
     vnet_subnet_id  = azurerm_subnet.nodes.id
     tags            = local.tags
+
+    # Azure's own defaults. Written out so the plan stays empty.
+    upgrade_settings {
+      max_surge                     = "10%"
+      drain_timeout_in_minutes      = 0
+      node_soak_duration_in_minutes = 0
+    }
   }
 
   identity {

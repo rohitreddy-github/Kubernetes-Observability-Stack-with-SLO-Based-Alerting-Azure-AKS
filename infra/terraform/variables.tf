@@ -28,6 +28,12 @@ variable "node_count" {
   default = 2
 }
 
+variable "create_budget" {
+  type        = bool
+  default     = true
+  description = "Set to false for Azure for Students: Azure rejects budgets for that offer."
+}
+
 variable "budget_amount" {
   type        = number
   default     = 10
