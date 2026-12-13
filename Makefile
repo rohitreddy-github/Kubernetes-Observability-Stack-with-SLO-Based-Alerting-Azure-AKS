@@ -104,6 +104,22 @@ tf-destroy: ## Delete all Azure resources of this project; asks for "yes"
 	@read -r -p "Type yes to destroy: " a; test "$$a" = yes || { echo "aborted"; exit 1; }
 	$(TF) destroy -auto-approve
 
+.PHONY: aks-bootstrap
+aks-bootstrap: ## Fetch the AKS kubeconfig (context obs-aks) and check nodes and storage class
+	@rg=$$($(TF) output -raw resource_group) && name=$$($(TF) output -raw cluster_name) \
+		&& bash scripts/aks-bootstrap.sh "$$rg" "$$name" $(AKS_CLUSTER)
+
+.PHONY: acr-push
+acr-push: ## Build the image for linux/amd64 and push it to ACR (skips an existing tag)
+	@server=$$($(TF) output -raw acr_login_server) && bash scripts/acr-push.sh "$$server" $(IMAGE) $(TAG)
+
+.PHONY: azure-leftovers
+azure-leftovers: ## Check that teardown left nothing of this project in Azure (read-only)
+	@bash scripts/azure-leftovers.sh
+
+.PHONY: clean
+clean: port-forward-stop kind-down dev-down ## Remove the local kind cluster and stop docker compose
+
 .PHONY: kind-up
 kind-up: ## Create the local kind cluster (skips if it exists)
 	@kind get clusters 2>/dev/null | grep -qx $(KIND_CLUSTER) && echo "kind cluster $(KIND_CLUSTER) already exists" \
@@ -150,8 +166,14 @@ grafana-password: ## Print the Grafana admin password (ENV=kind|aks)
 
 .PHONY: deploy-app
 deploy-app: secrets ## Install or upgrade the app chart (ENV=kind|aks)
+ifeq ($(ENV),aks)
+	server=$$($(TF) output -raw acr_login_server) \
+		&& $(HELM) upgrade --install urlshort $(CHART) --namespace urlshort -f $(CHART)/values-aks.yaml \
+			--set api.image.repository="$$server/$(IMAGE)" --set api.image.tag=$(TAG) --wait --timeout 10m
+else
 	$(HELM) upgrade --install urlshort $(CHART) --namespace urlshort \
-		-f $(CHART)/values-$(ENV).yaml --set api.image.tag=$(TAG) --wait --timeout 5m
+		-f $(CHART)/values-kind.yaml --set api.image.tag=$(TAG) --wait --timeout 5m
+endif
 
 .PHONY: port-forward
 port-forward: ## Start port-forwards in the background (ENV=kind|aks)
