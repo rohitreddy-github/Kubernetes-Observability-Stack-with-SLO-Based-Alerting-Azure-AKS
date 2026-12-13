@@ -31,6 +31,8 @@ spec:
               # 99 = a threshold failed. That is a result, not a broken job.
               [ $code -eq 99 ] && exit 0
               exit $code
+          env:
+            - {name: RATES, value: "__RATES__"}   # only stress.js uses it
           resources:
             requests: {cpu: 200m, memory: 256Mi}
             limits: {cpu: "1", memory: 512Mi}

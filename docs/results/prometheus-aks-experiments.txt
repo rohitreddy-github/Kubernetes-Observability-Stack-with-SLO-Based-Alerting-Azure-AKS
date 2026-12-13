@@ -1,0 +1,88 @@
+# Prometheus queries on AKS, run 2026-12-13T06:58:59Z
+
+## Experiment 3 (fault 04:45:18Z-04:56:45Z)
+
+# at 04:57:15Z
+sum by(status)(increase(http_requests_total{job="urlshort-api",route!~"/healthz|/readyz|/metrics"}[12m]))
+   {'status': '500'} 1691.8532066993623
+   {'status': '302'} 1501.1766962962963
+   {'status': '201'} 279.88704491728754
+   {'status': '404'} 41.96622369878183
+   {'status': '200'} 34.93589743589743
+
+# at 05:00:00Z
+max_over_time(urlshort:sli_errors:ratio_rate1h[15m])
+    0.09439522272542614
+
+# at 05:00:00Z
+max_over_time(urlshort:sli_errors:ratio_rate5m[15m])
+    0.49999994832776384
+
+## Experiment 4 (fault 05:25:41Z-05:37:13Z)
+
+# at 05:37:00Z
+histogram_quantile(0.5,sum by(le)(rate(http_request_duration_seconds_bucket{job="urlshort-api",route!~"/healthz|/readyz|/metrics"}[5m])))
+    0.75
+
+# at 05:37:00Z
+histogram_quantile(0.95,sum by(le)(rate(http_request_duration_seconds_bucket{job="urlshort-api",route!~"/healthz|/readyz|/metrics"}[5m])))
+    0.975
+
+# at 05:37:00Z
+histogram_quantile(0.99,sum by(le)(rate(http_request_duration_seconds_bucket{job="urlshort-api",route!~"/healthz|/readyz|/metrics"}[5m])))
+    0.9949999999999999
+
+# at 05:40:00Z
+max_over_time(urlshort:sli_slow:ratio_rate1h[15m])
+    0.19113437753171625
+
+## Experiment 5 (fault 06:06:13Z-06:16:27Z)
+
+# at 06:16:20Z
+sum by(status)(increase(http_requests_total{job="urlshort-api",route!~"/healthz|/readyz|/metrics"}[10m]))
+   {'status': '404'} 0
+   {'status': '302'} 0
+   {'status': '201'} 0
+   {'status': '200'} 0
+   {'status': '500'} 0
+
+# at 06:05:50Z
+sum by(status)(increase(http_requests_total{job="urlshort-api",route!~"/healthz|/readyz|/metrics"}[10m]))
+   {'status': '404'} 67.69243392548088
+   {'status': '302'} 2392.8246434504576
+   {'status': '201'} 448.2059031365525
+   {'status': '200'} 90.25656103492267
+
+# at 06:20:00Z
+max_over_time(urlshort:sli_errors:ratio_rate5m[15m])
+    0.557015789284731
+
+# at 06:12:00Z
+sum(up{job="urlshort-api"})
+    2
+
+# at 06:12:00Z
+kube_deployment_status_replicas_available{namespace="urlshort",deployment="urlshort-api"}
+   {'deployment': 'urlshort-api', 'pod': 'kps-kube-state-metrics-756d6999b6-9vrvj'} 0
+
+# at 06:20:00Z
+count_over_time(ALERTS{alertname=~"UrlshortHighErrorRate|UrlshortApiDown"}[15m])
+   {'alertname': 'UrlshortHighErrorRate', 'alertstate': 'pending'} 4
+
+## Experiment 6 (fault 06:20:37Z-06:36:17Z)
+
+# at 06:36:10Z
+max(max_over_time((sum by(pod)(rate(container_cpu_cfs_throttled_periods_total{namespace="urlshort",container="api"}[5m]))/sum by(pod)(rate(container_cpu_cfs_periods_total{namespace="urlshort",container="api"}[5m])))[15m:15s]))
+    0.9882758620689654
+
+# at 06:36:10Z
+max_over_time(histogram_quantile(0.95,sum by(le)(rate(http_request_duration_seconds_bucket{job="urlshort-api",route!~"/healthz|/readyz|/metrics"}[5m])))[15m:15s])
+    2.4264256874727193
+
+# at 06:20:30Z
+urlshort:sli_slow:ratio_rate1h
+    0.23363799084956227
+
+# at 06:33:31Z
+urlshort:sli_slow:ratio_rate1h
+    0.3304711949092769

@@ -1,0 +1,166 @@
+# k6 baseline, env=aks, started 20261213T070902Z (UTC)
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(99)<300' p(99)=7ms
+
+    http_req_failed
+    ✓ 'rate<0.005' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    HTTP
+    http_req_duration..............: avg=3.26ms med=3.03ms p(95)=5.11ms p(99)=7ms    max=122.22ms
+      { expected_response:true }...: avg=3.26ms med=3.03ms p(95)=5.11ms p(99)=7ms    max=122.22ms
+    http_req_failed................: 0.00%  0 out of 30021
+    http_reqs......................: 30021  50.027688/s
+
+    EXECUTION
+    iteration_duration.............: avg=3.39ms med=3.15ms p(95)=5.28ms p(99)=7.18ms max=122.34ms
+    iterations.....................: 30001  49.994359/s
+    vus............................: 0      min=0          max=0 
+    vus_max........................: 50     min=50         max=50
+
+    NETWORK
+    data_received..................: 4.9 MB 8.1 kB/s
+    data_sent......................: 2.7 MB 4.6 kB/s
+
+
+
+=== SUMMARY JSON ===
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {}
+    },
+    "metrics": {
+        "data_received": {
+            "count": 4889315,
+            "rate": 8147.6674174531345
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 30021,
+            "thresholds": {
+                "rate<0.005": false
+            },
+            "value": 0
+        },
+        "data_sent": {
+            "count": 2733101,
+            "rate": 4554.502617709962
+        },
+        "http_req_blocked": {
+            "avg": 0.007432086173012438,
+            "med": 0.0051,
+            "p(95)": 0.0136,
+            "p(99)": 0.026479999999999927,
+            "max": 3.788516
+        },
+        "http_req_duration": {
+            "p(95)": 5.114826,
+            "p(99)": 7.008420399999996,
+            "max": 122.226151,
+            "avg": 3.268626496319233,
+            "med": 3.030816,
+            "thresholds": {
+                "p(99)<300": false
+            }
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 3.268626496319233,
+            "med": 3.030816,
+            "p(95)": 5.114826,
+            "p(99)": 7.008420399999996,
+            "max": 122.226151
+        },
+        "http_req_connecting": {
+            "max": 1.110005,
+            "avg": 0.0008108725891875687,
+            "med": 0,
+            "p(95)": 0,
+            "p(99)": 0
+        },
+        "http_req_sending": {
+            "p(99)": 0.0569008,
+            "max": 2.04101,
+            "avg": 0.021608532527230762,
+            "med": 0.0207,
+            "p(95)": 0.0341
+        },
+        "http_req_receiving": {
+            "avg": 0.054402669464708474,
+            "med": 0.0443,
+            "p(95)": 0.094001,
+            "p(99)": 0.22748099999999993,
+            "max": 2.31681
+        },
+        "iterations": {
+            "count": 30001,
+            "rate": 49.994359167084035
+        },
+        "vus_max": {
+            "value": 50,
+            "min": 50,
+            "max": 50
+        },
+        "http_reqs": {
+            "rate": 50.02768762891336,
+            "count": 30021
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0,
+            "med": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0
+        },
+        "iteration_duration": {
+            "avg": 3.3900184364854526,
+            "med": 3.150416,
+            "p(95)": 5.283224,
+            "p(99)": 7.185533,
+            "max": 122.340551
+        },
+        "http_req_waiting": {
+            "max": 122.15685,
+            "avg": 3.1926152943273007,
+            "med": 2.960715,
+            "p(95)": 5.012623,
+            "p(99)": 6.891831799999999
+        },
+        "vus": {
+            "max": 0,
+            "value": 0,
+            "min": 0
+        }
+    },
+    "setup_data": [
+        "j8gOI8C",
+        "iGpx1tx",
+        "Qt7BHYq",
+        "fnbqW4U",
+        "2pJgoNU",
+        "5DvrcDZ",
+        "ZwnBAyx",
+        "d89SWtn",
+        "J4Ua2Ex",
+        "HY5fhp2",
+        "HRHAVwL",
+        "BFfQkwr",
+        "l8LTy9e",
+        "ln1Y6WS",
+        "cm7cJ76",
+        "ovjeRkY",
+        "GlLstsX",
+        "D5jAMO6",
+        "TWPXBvJ",
+        "zXJ8mzy"
+    ]
+}

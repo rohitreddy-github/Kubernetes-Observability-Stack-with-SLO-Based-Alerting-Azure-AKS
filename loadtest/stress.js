@@ -1,4 +1,5 @@
 // Stress: 50 to 400 requests per second in 8 steps, 15 minutes in total.
+// Other steps: make loadtest SCRIPT=stress RATES=500,600,700
 // Each step is its own scenario, so the summary shows p99 and errors per request rate. The
 // knee point is the first rate whose thresholds fail.
 import { commonOptions, mixedRequest, setup } from './common.js';
@@ -6,13 +7,13 @@ import { commonOptions, mixedRequest, setup } from './common.js';
 export { setup };
 export default mixedRequest;
 
-const RATES = [50, 100, 150, 200, 250, 300, 350, 400];
+const RATES = (__ENV.RATES || '50,100,150,200,250,300,350,400').split(',').map(Number);
 const STEP_SECONDS = 110;
 
 const scenarios = {};
 const thresholds = {};
 RATES.forEach((rate, i) => {
-  const name = `rate_${String(rate).padStart(3, '0')}`;
+  const name = `rate_${String(rate).padStart(4, '0')}`;
   scenarios[name] = {
     executor: 'constant-arrival-rate',
     rate,

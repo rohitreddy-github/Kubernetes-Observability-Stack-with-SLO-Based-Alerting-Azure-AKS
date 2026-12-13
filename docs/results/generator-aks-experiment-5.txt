@@ -1,0 +1,7 @@
+# traffic-generator log on AKS during experiment 5 (database down, 06:06:13Z-06:16:27Z)
+# failed requests logged between 06:05:00Z and 06:18:00Z, by error
+    867 dial: i/o timeout
+    630 dial tcp : connect: connection refused
+# first and last
+2026-12-13T06:06:12.742186207Z
+2026-12-13T06:16:33.941596224Z

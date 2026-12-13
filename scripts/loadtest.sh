@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run a k6 load test as a Job in the cluster and save its output in docs/results/.
 # Usage: loadtest.sh <kube-context> <env> baseline|stress|spike [file suffix]
+# RATES=500,600,700 changes the steps of the stress test (requests per second).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,7 +15,7 @@ k create configmap k6-scripts --from-file=loadtest/common.js --from-file="loadte
   --dry-run=client -o yaml | k apply -f - >/dev/null
 k delete job "k6-$script" --ignore-not-found >/dev/null
 started=$(date -u +%Y%m%dT%H%M%SZ)
-sed "s/__SCRIPT__/$script/g" loadtest/k6-job.yaml | k apply -f -
+sed "s/__SCRIPT__/$script/g; s/__RATES__/${RATES:-}/" loadtest/k6-job.yaml | k apply -f -
 
 echo "running $script since $started (UTC)"
 # Poll instead of `kubectl wait`, so a failed job is noticed too.

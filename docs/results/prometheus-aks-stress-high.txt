@@ -1,0 +1,42 @@
+# Prometheus queries for k6-stress-aks-high-20261213T074619Z.txt
+# value over the last 90 s of each 110 s step; CPU in cores
+
+rate 500, at 07:48:13Z
+  pod cpu      {'traffic-generator-6c65798df4-fq8dp': 0.008, 'postgres-0': 0.14, 'urlshort-api-7b44597665-s4x6b': 0.31, 'urlshort-api-7b44597665-5ks95': 0.268, 'k6-stress-mmjfg': 0.216}
+  throttled    {'traffic-generator-6c65798df4-fq8dp': 0.0, 'postgres-0': 0.026, 'urlshort-api-7b44597665-s4x6b': 0.0, 'urlshort-api-7b44597665-5ks95': 0.001, 'k6-stress-mmjfg': 0.0}
+  node cpu use {'10.0.1.5:9100': 0.297, '10.0.1.4:9100': 0.69}
+
+rate 600, at 07:50:06Z
+  pod cpu      {'traffic-generator-6c65798df4-fq8dp': 0.008, 'postgres-0': 0.161, 'urlshort-api-7b44597665-s4x6b': 0.365, 'urlshort-api-7b44597665-5ks95': 0.351, 'k6-stress-mmjfg': 0.249}
+  throttled    {'traffic-generator-6c65798df4-fq8dp': 0.0, 'postgres-0': 0.022, 'urlshort-api-7b44597665-s4x6b': 0.003, 'urlshort-api-7b44597665-5ks95': 0.009, 'k6-stress-mmjfg': 0.0}
+  node cpu use {'10.0.1.5:9100': 0.328, '10.0.1.4:9100': 0.738}
+
+rate 700, at 07:51:59Z
+  pod cpu      {'traffic-generator-6c65798df4-fq8dp': 0.008, 'postgres-0': 0.189, 'urlshort-api-7b44597665-s4x6b': 0.493, 'urlshort-api-7b44597665-5ks95': 0.403, 'k6-stress-mmjfg': 0.256}
+  throttled    {'traffic-generator-6c65798df4-fq8dp': 0.0, 'postgres-0': 0.021, 'urlshort-api-7b44597665-s4x6b': 0.794, 'urlshort-api-7b44597665-5ks95': 0.107, 'k6-stress-mmjfg': 0.0}
+  node cpu use {'10.0.1.5:9100': 0.363, '10.0.1.4:9100': 0.742}
+
+rate 800, at 07:53:52Z
+  pod cpu      {'traffic-generator-6c65798df4-fq8dp': 0.008, 'postgres-0': 0.194, 'urlshort-api-7b44597665-s4x6b': 0.479, 'urlshort-api-7b44597665-5ks95': 0.499, 'k6-stress-mmjfg': 0.247}
+  throttled    {'traffic-generator-6c65798df4-fq8dp': 0.0, 'postgres-0': 0.027, 'urlshort-api-7b44597665-s4x6b': 0.849, 'urlshort-api-7b44597665-5ks95': 0.993, 'k6-stress-mmjfg': 0.006}
+  node cpu use {'10.0.1.5:9100': 0.416, '10.0.1.4:9100': 0.694}
+
+rate 900, at 07:55:45Z
+  pod cpu      {'traffic-generator-6c65798df4-fq8dp': 0.009, 'postgres-0': 0.193, 'urlshort-api-7b44597665-s4x6b': 0.491, 'urlshort-api-7b44597665-5ks95': 0.499, 'k6-stress-mmjfg': 0.244}
+  throttled    {'traffic-generator-6c65798df4-fq8dp': 0.0, 'postgres-0': 0.026, 'urlshort-api-7b44597665-s4x6b': 0.88, 'urlshort-api-7b44597665-5ks95': 0.982, 'k6-stress-mmjfg': 0.006}
+  node cpu use {'10.0.1.5:9100': 0.418, '10.0.1.4:9100': 0.698}
+
+rate 1000, at 07:57:38Z
+  pod cpu      {'traffic-generator-6c65798df4-fq8dp': 0.009, 'postgres-0': 0.187, 'urlshort-api-7b44597665-s4x6b': 0.495, 'urlshort-api-7b44597665-5ks95': 0.499, 'k6-stress-mmjfg': 0.243}
+  throttled    {'traffic-generator-6c65798df4-fq8dp': 0.0, 'postgres-0': 0.023, 'urlshort-api-7b44597665-s4x6b': 0.92, 'urlshort-api-7b44597665-5ks95': 0.997, 'k6-stress-mmjfg': 0.003}
+  node cpu use {'10.0.1.5:9100': 0.403, '10.0.1.4:9100': 0.683}
+
+rate 1100, at 07:59:31Z
+  pod cpu      {'traffic-generator-6c65798df4-fq8dp': 0.009, 'postgres-0': 0.191, 'urlshort-api-7b44597665-s4x6b': 0.494, 'urlshort-api-7b44597665-5ks95': 0.499, 'k6-stress-mmjfg': 0.236}
+  throttled    {'traffic-generator-6c65798df4-fq8dp': 0.0, 'postgres-0': 0.028, 'urlshort-api-7b44597665-s4x6b': 0.838, 'urlshort-api-7b44597665-5ks95': 0.991, 'k6-stress-mmjfg': 0.004}
+  node cpu use {'10.0.1.5:9100': 0.397, '10.0.1.4:9100': 0.683}
+
+rate 1200, at 08:01:24Z
+  pod cpu      {'traffic-generator-6c65798df4-fq8dp': 0.009, 'postgres-0': 0.196, 'urlshort-api-7b44597665-s4x6b': 0.485, 'urlshort-api-7b44597665-5ks95': 0.499, 'k6-stress-mmjfg': 0.197}
+  throttled    {'traffic-generator-6c65798df4-fq8dp': 0.0, 'postgres-0': 0.033, 'urlshort-api-7b44597665-s4x6b': 0.868, 'urlshort-api-7b44597665-5ks95': 0.98, 'k6-stress-mmjfg': 0.008}
+  node cpu use {'10.0.1.5:9100': 0.427, '10.0.1.4:9100': 0.675}
