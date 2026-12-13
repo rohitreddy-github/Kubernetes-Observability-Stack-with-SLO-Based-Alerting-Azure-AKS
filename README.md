@@ -40,7 +40,7 @@ flowchart LR
 - **No public address for the app:** access is through `kubectl port-forward` only.
 - **PostgreSQL in the cluster:** cheap and easy to break on purpose. In production I would use Azure Database for PostgreSQL.
 
-The full diagram and the trade-offs are in [docs/architecture.md](docs/architecture.md).
+The full diagram and the trade-offs are in [docs/architecture.md](docs/architecture.md). Screenshots from Azure, Grafana and Slack are in [docs/evidence.md](docs/evidence.md).
 
 ## SLOs
 
@@ -125,4 +125,4 @@ make azure-leftovers               # must report that nothing is left
 
 ## Cost
 
-@@COST@@
+Estimated at $0.18–0.23 per hour. Total: TBD, the cluster is still running. Details: [docs/cost.md](docs/cost.md).

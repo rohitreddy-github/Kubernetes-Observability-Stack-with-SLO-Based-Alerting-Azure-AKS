@@ -1,0 +1,95 @@
+# State of the AKS deployment, captured 2026-12-13T08:06:40Z with az, kubectl and helm (IDs removed)
+
+$ az group show -n rg-obs-slo --query {name:name,location:location,state:properties.provisioningState,tags:tags} -o yaml
+location: centralindia
+name: rg-obs-slo
+state: Succeeded
+tags:
+  managed_by: terraform
+  owner: rohitreddy-github
+  project: k8s-observability-slo
+
+$ az resource list -g rg-obs-slo --query [].{name:name,type:type,location:location} -o table
+Name              Location
+----------------  ------------
+obsslo067464b761  centralindia
+vnet-obs-slo      centralindia
+obs-aks           centralindia
+
+$ az aks show -g rg-obs-slo -n obs-aks --query {name:name,version:kubernetesVersion,state:provisioningState,power:powerState.code,tier:sku.tier,nodeResourceGroup:nodeResourceGroup} -o yaml
+name: obs-aks
+nodeResourceGroup: MC_rg-obs-slo_obs-aks_centralindia
+power: Running
+state: Succeeded
+tier: Free
+version: 1.36.6
+
+$ az aks nodepool list -g rg-obs-slo --cluster-name obs-aks --query [].{name:name,count:count,size:vmSize,osDiskGB:osDiskSizeGb,mode:mode} -o table
+Name    Count    Size              OsDiskGB    Mode
+------  -------  ----------------  ----------  ------
+system  2        Standard_D2as_v4  32          System
+
+$ az resource list -g MC_rg-obs-slo_obs-aks_centralindia --query [].{name:name,type:type} -o table
+Name
+----------------------------------------
+<id>
+kubernetes
+obs-aks-agentpool
+aks-agentpool-59118250-nsg
+aks-system-13850225-vmss
+pvc-<id>
+pvc-<id>
+
+$ kubectl --context obs-aks get nodes -o wide
+NAME                             STATUS   ROLES    AGE     VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION             CONTAINER-RUNTIME
+aks-system-13850225-vmss000000   Ready    <none>   4h44m   v1.36.6   10.0.1.4      <none>        Ubuntu 24.04.5 LTS   6.8.0-1074-azure (amd64)   containerd://2.3.7-6
+aks-system-13850225-vmss000001   Ready    <none>   4h43m   v1.36.6   10.0.1.5      <none>        Ubuntu 24.04.5 LTS   6.8.0-1074-azure (amd64)   containerd://2.3.7-6
+
+$ kubectl --context obs-aks get pods -A -o wide --field-selector metadata.namespace!=kube-system
+NAMESPACE    NAME                                                    READY   STATUS      RESTARTS   AGE     IP             NODE                             NOMINATED NODE   READINESS GATES
+monitoring   alertmanager-kps-kube-prometheus-stack-alertmanager-0   2/2     Running     0          4h39m   10.244.1.156   aks-system-13850225-vmss000001   <none>           <none>
+monitoring   kps-grafana-b85f9f787-lrt7n                             3/3     Running     0          4h39m   10.244.0.252   aks-system-13850225-vmss000000   <none>           <none>
+monitoring   kps-kube-prometheus-stack-operator-d7c45d668-rrljt      1/1     Running     0          4h39m   10.244.0.235   aks-system-13850225-vmss000000   <none>           <none>
+monitoring   kps-kube-state-metrics-756d6999b6-9vrvj                 1/1     Running     0          4h39m   10.244.0.233   aks-system-13850225-vmss000000   <none>           <none>
+monitoring   kps-prometheus-node-exporter-fn4w4                      1/1     Running     0          4h39m   10.0.1.5       aks-system-13850225-vmss000001   <none>           <none>
+monitoring   kps-prometheus-node-exporter-n6lmz                      1/1     Running     0          4h39m   10.0.1.4       aks-system-13850225-vmss000000   <none>           <none>
+monitoring   prometheus-kps-kube-prometheus-stack-prometheus-0       2/2     Running     0          4h39m   10.244.1.8     aks-system-13850225-vmss000001   <none>           <none>
+urlshort     k6-baseline-qxg6f                                       0/1     Completed   0          57m     10.244.0.121   aks-system-13850225-vmss000000   <none>           <none>
+urlshort     k6-spike-7hn49                                          0/1     Completed   0          26m     10.244.0.163   aks-system-13850225-vmss000000   <none>           <none>
+urlshort     k6-stress-mmjfg                                         0/1     Completed   0          20m     10.244.0.157   aks-system-13850225-vmss000000   <none>           <none>
+urlshort     postgres-0                                              1/1     Running     0          110m    10.244.0.208   aks-system-13850225-vmss000000   <none>           <none>
+urlshort     postgres-exporter-6b7b9b78f4-5rsqw                      1/1     Running     0          4h37m   10.244.0.2     aks-system-13850225-vmss000000   <none>           <none>
+urlshort     traffic-generator-6c65798df4-fq8dp                      1/1     Running     0          4h37m   10.244.0.127   aks-system-13850225-vmss000000   <none>           <none>
+urlshort     urlshort-api-7b44597665-5ks95                           1/1     Running     0          90m     10.244.1.141   aks-system-13850225-vmss000001   <none>           <none>
+urlshort     urlshort-api-7b44597665-s4x6b                           1/1     Running     0          90m     10.244.0.166   aks-system-13850225-vmss000000   <none>           <none>
+
+$ kubectl --context obs-aks get pvc,svc -n urlshort
+NAME                                    STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-postgres-0   Bound    pvc-<id>   5Gi        RWO            managed-csi    <unset>                 4h37m
+
+NAME                        TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
+service/postgres            ClusterIP   None           <none>        5432/TCP   4h37m
+service/postgres-client     ClusterIP   10.2.27.212    <none>        5432/TCP   4h37m
+service/postgres-exporter   ClusterIP   10.2.47.94     <none>        80/TCP     4h37m
+service/urlshort-api        ClusterIP   10.2.141.175   <none>        80/TCP     4h37m
+
+$ kubectl --context obs-aks get pvc,svc -n monitoring
+NAME                                                                                                                         STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/prometheus-kps-kube-prometheus-stack-prometheus-db-prometheus-kps-kube-prometheus-stack-prometheus-0   Bound    pvc-<id>   10Gi       RWO            managed-csi    <unset>                 4h39m
+
+NAME                                             TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)                      AGE
+service/alertmanager-operated                    ClusterIP   None           <none>        9093/TCP,9094/TCP,9094/UDP   4h39m
+service/kps-grafana                              ClusterIP   10.2.6.249     <none>        80/TCP                       4h39m
+service/kps-kube-prometheus-stack-alertmanager   ClusterIP   10.2.200.173   <none>        9093/TCP,8080/TCP            4h39m
+service/kps-kube-prometheus-stack-operator       ClusterIP   10.2.4.227     <none>        443/TCP                      4h39m
+service/kps-kube-prometheus-stack-prometheus     ClusterIP   10.2.178.163   <none>        9090/TCP,8080/TCP            4h39m
+service/kps-kube-state-metrics                   ClusterIP   10.2.27.116    <none>        8080/TCP                     4h39m
+service/kps-prometheus-node-exporter             ClusterIP   10.2.145.172   <none>        9100/TCP                     4h39m
+service/prometheus-operated                      ClusterIP   None           <none>        9090/TCP                     4h39m
+
+$ helm --kube-context obs-aks list -A
+NAME                            	NAMESPACE  	REVISION	UPDATED                                	STATUS  	CHART                                                    	APP VERSION
+aks-managed-overlay-upgrade-data	kube-system	186     	2026-12-13 08:06:35.371681995 +0000 UTC	deployed	overlay-upgrade-data-addon-0.1.0-v20261028-addon-261201-1	           
+kps                             	monitoring 	1       	2026-12-13 03:26:42.391303816 +0000 UTC	deployed	kube-prometheus-stack-96.2.1                             	v0.95.2    
+postgres-exporter               	urlshort   	1       	2026-12-13 03:29:01.996171821 +0000 UTC	deployed	prometheus-postgres-exporter-8.4.0                       	v0.21.1    
+urlshort                        	urlshort   	7       	2026-12-13 06:36:04.982988322 +0000 UTC	deployed	urlshort-0.1.0                                           	0.1.0      
