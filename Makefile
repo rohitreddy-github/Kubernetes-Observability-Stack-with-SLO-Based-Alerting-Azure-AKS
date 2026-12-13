@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-# Targets are added phase by phase; see PROGRESS.md.
+# Run `make help` for a list of targets.
 
 .PHONY: help
 help: ## List targets
@@ -93,7 +93,7 @@ tf-plan: tf-init ## Show what Terraform would create and save the plan (changes 
 
 .PHONY: tf-apply
 tf-apply: ## Apply the saved plan. CREATES BILLABLE RESOURCES; asks for "yes"
-	@echo "WARNING: this creates billable Azure resources. They cost money until destroyed (docs: PROGRESS.md)."
+	@echo "WARNING: this creates billable Azure resources. They cost money until destroyed (see docs/cost.md)."
 	@read -r -p "Type yes to apply the saved plan: " a; test "$$a" = yes || { echo "aborted"; exit 1; }
 	$(TF) apply $(TF_STATE_DIR)/tfplan
 
