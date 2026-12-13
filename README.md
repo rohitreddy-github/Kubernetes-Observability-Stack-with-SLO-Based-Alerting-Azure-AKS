@@ -56,6 +56,8 @@ How this works: [docs/slos.md](docs/slos.md). What to do when an alert fires: [d
 You need Linux or WSL2 with Docker, kind, kubectl, Helm and make. `make check-tools` lists every tool, including the ones that only Azure needs, and `scripts/install-tools-ubuntu.sh` installs them on Ubuntu.
 
 ```bash
+git clone https://github.com/rohitreddy-github/Kubernetes-Observability-Stack-with-SLO-Based-Alerting-Azure-AKS.git k8s-observability-slo
+cd k8s-observability-slo
 cp .env.example .env           # optional: add a Slack webhook URL
 make kind-up kind-load
 make deploy-monitoring ENV=kind
@@ -125,4 +127,4 @@ make azure-leftovers               # must report that nothing is left
 
 ## Cost
 
-Estimated at $0.18–0.23 per hour. Total: TBD, the cluster is still running. Details: [docs/cost.md](docs/cost.md).
+Estimated at $0.18–0.23 per hour. The cluster ran for 5.4 hours, so about **$1.00–1.25** in total (estimate; the actual bill is not available yet). Details: [docs/cost.md](docs/cost.md).

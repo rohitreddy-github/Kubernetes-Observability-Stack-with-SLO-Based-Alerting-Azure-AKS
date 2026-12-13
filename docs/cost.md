@@ -22,7 +22,15 @@ The last item is unclear. The AKS documentation says cluster management is free 
 
 ## Cluster time
 
-Started 2026-12-13 03:18 UTC. TBD: the cluster is still running.
+| | Time (UTC) |
+|---|---|
+| `terraform apply` started | 2026-12-13 03:18 |
+| `terraform destroy` finished | 2026-12-13 08:43 |
+| **Total** | **5.4 hours** |
+
+**Estimated total: $0.98 to $1.25** (5.4 hours × $0.18 to $0.23).
+
+After the teardown, nothing of this project was left in the subscription: [results/aks-teardown.txt](results/aks-teardown.txt).
 
 ## How the cost was kept low
 

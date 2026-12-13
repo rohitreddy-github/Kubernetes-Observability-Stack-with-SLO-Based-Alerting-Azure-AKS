@@ -1,0 +1,29 @@
+# Teardown on 2026-12-13: terraform destroy, make azure-leftovers, az group list, az resource list
+destroy start 2026-12-13T08:38:06Z
+Plan: 0 to add, 0 to change, 6 to destroy.
+azurerm_role_assignment.acr_pull: Destruction complete after 4s
+azurerm_container_registry.this: Destruction complete after 11s
+azurerm_kubernetes_cluster.this: Destruction complete after 4m3s
+azurerm_subnet.nodes: Destruction complete after 11s
+azurerm_virtual_network.this: Destruction complete after 10s
+azurerm_resource_group.this: Destruction complete after 26s
+Destroy complete! Resources: 6 destroyed.
+destroy end 2026-12-13T08:43:19Z
+--- leftovers
+not ours   <other group 1> (leave it alone)
+not ours   <other group 2> (leave it alone)
+free       NetworkWatcherRG (created by Azure itself, not a problem)
+All resources in the subscription:
+<other group 1>  Microsoft.Storage/storageAccounts  <other resource>
+NetworkWatcherRG  Microsoft.Network/networkWatchers  NetworkWatcher_centralindia
+RESULT: clean. rg-obs-slo and its MC_ node group are gone.
+leftovers exit 0
+--- all groups
+<other group 1>
+<other group 2>
+NetworkWatcherRG
+--- all resources in the subscription
+Name                         Group
+---------------------------  -------------------
+<other resource>            <other group 1>
+NetworkWatcher_centralindia  NetworkWatcherRG
